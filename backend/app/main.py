@@ -22,6 +22,17 @@ app.add_middleware(
 app.include_router(router, prefix="/api")
 
 
+@app.get("/")
+def root() -> dict[str, str]:
+    return {
+        "name": "Gawala API",
+        "status": "ok",
+        "docs": "/docs",
+        "health": "/health",
+        "animals": "/api/animals",
+    }
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
