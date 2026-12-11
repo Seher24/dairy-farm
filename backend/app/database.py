@@ -1,0 +1,58 @@
+import os
+from collections.abc import Generator
+from pathlib import Path
+
+from dotenv import load_dotenv
+from sqlalchemy import create_engine
+from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+
+# Load repo-root env (Neon claim writes .env.local; production uses .env)
+_ROOT = Path(__file__).resolve().parents[2]
+load_dotenv(_ROOT / ".env")
+load_dotenv(_ROOT / ".env.local", override=True)
+load_dotenv(_ROOT / "backend" / ".env", override=True)
+
+
+DATA_DIR = _ROOT / "data"
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def _normalize_database_url(url: str) -> str:
+    """SQLAlchemy needs postgresql://; Neon often gives postgres://."""
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg://" + url[len("postgres://") :]
+    if url.startswith("postgresql://") and "+psycopg" not in url:
+        return "postgresql+psycopg://" + url[len("postgresql://") :]
+    return url
+
+
+_raw = (os.getenv("DATABASE_URL") or "").strip()
+if _raw:
+    DATABASE_URL = _normalize_database_url(_raw)
+    IS_SQLITE = False
+else:
+    DATABASE_URL = f"sqlite:///{DATA_DIR / 'dairy_farm.db'}"
+    IS_SQLITE = True
+
+_engine_kwargs: dict = {"pool_pre_ping": True}
+if IS_SQLITE:
+    _engine_kwargs["connect_args"] = {"check_same_thread": False}
+else:
+    # Neon / serverless Postgres: recycle connections; prefer pooled URL from Neon console
+    _engine_kwargs["pool_size"] = 5
+    _engine_kwargs["max_overflow"] = 5
+
+engine = create_engine(DATABASE_URL, **_engine_kwargs)
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+def get_db() -> Generator[Session, None, None]:
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()

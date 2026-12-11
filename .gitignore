@@ -1,0 +1,32 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Local DB & logs
+data/
+*.db
+*.log
+
+# Secrets / env
+.env
+.env.*
+!.env.example
+backend/.env
+mobile/.env
+.neon
+
+# Mobile
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/play-service-account.json
+mobile/google-services.json
+*.jks
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

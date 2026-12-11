@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "Gawala",
+    "slug": "gawala-dairy",
+    "version": "0.2.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "scheme": "gawala",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.gawala.dairy"
+    },
+    "android": {
+      "package": "com.gawala.dairy",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#1A4733",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": []
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-font",
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F3F6F0"
+        }
+      ]
+    ]
+  }
+}

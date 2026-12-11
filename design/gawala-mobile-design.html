@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>گوالا — Mobile Design Artboards</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Noto+Nastaliq+Urdu:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #e7efe9;
+      --bg-deep: #d3e0d6;
+      --surface: #fbfdfb;
+      --muted: #f1f6f2;
+      --ink: #13261b;
+      --ink-muted: #5a6e61;
+      --brand: #1a4733;
+      --brand-soft: #2d6a4f;
+      --accent: #a8893a;
+      --good: #1b7a4a;
+      --bad: #9b3d32;
+      --line: #c8d5cc;
+      --white: #fff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Source Sans 3", system-ui, sans-serif;
+      background: #1c2420;
+      color: #e8efe9;
+      min-height: 100vh;
+    }
+    header.board-header {
+      padding: 28px 40px 12px;
+      border-bottom: 1px solid #2e3a34;
+    }
+    header.board-header h1 {
+      margin: 0;
+      font-family: "Noto Nastaliq Urdu", serif;
+      font-size: 40px;
+      font-weight: 700;
+      color: #f5faf6;
+    }
+    header.board-header .latin {
+      font-family: Fraunces, serif;
+      font-size: 18px;
+      color: #a8c4b4;
+      margin-top: 4px;
+    }
+    header.board-header p {
+      margin: 10px 0 0;
+      color: #8aa094;
+      max-width: 720px;
+      line-height: 1.5;
+      font-size: 14px;
+    }
+    .artboards {
+      display: flex;
+      gap: 36px;
+      padding: 36px 40px 60px;
+      overflow-x: auto;
+      align-items: flex-start;
+    }
+    .frame-label {
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #8aa094;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+    .phone {
+      width: 390px;
+      height: 844px;
+      background: linear-gradient(180deg, var(--bg), var(--bg-deep));
+      border-radius: 36px;
+      border: 3px solid #3d4a43;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.35);
+      position: relative;
+    }
+    .notch {
+      height: 28px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      padding-bottom: 4px;
+    }
+    .notch span {
+      width: 120px;
+      height: 22px;
+      background: #111;
+      border-radius: 14px;
+    }
+    .screen {
+      flex: 1;
+      overflow: hidden;
+      padding: 8px 18px 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .brand-ur {
+      font-family: "Noto Nastaliq Urdu", serif;
+      font-size: 34px;
+      color: var(--brand);
+      line-height: 1.4;
+      text-align: right;
+      direction: rtl;
+    }
+    .brand-en {
+      font-family: Fraunces, serif;
+      font-size: 13px;
+      color: var(--brand-soft);
+      letter-spacing: 0.04em;
+      margin-top: -4px;
+    }
+    .screen-title {
+      font-family: Fraunces, serif;
+      font-size: 22px;
+      color: var(--ink);
+      margin: 10px 0 4px;
+    }
+    .screen-sub {
+      font-size: 14px;
+      color: var(--ink-muted);
+      margin-bottom: 14px;
+      line-height: 1.4;
+    }
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px 16px;
+      margin-bottom: 12px;
+    }
+    .hero .label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+    .hero .value {
+      font-family: Fraunces, serif;
+      font-size: 34px;
+      color: var(--good);
+      margin-top: 4px;
+      letter-spacing: -0.02em;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .kpi {
+      background: var(--muted);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .kpi .label { font-size: 11px; color: var(--ink-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi .value { font-size: 18px; font-weight: 700; color: var(--ink); margin-top: 4px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--brand-soft);
+      margin-bottom: 8px;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--line);
+      gap: 8px;
+    }
+    .row:last-child { border-bottom: 0; }
+    .row .t { font-weight: 600; color: var(--ink); font-size: 15px; }
+    .row .m { font-size: 12px; color: var(--ink-muted); margin-top: 2px; }
+    .row .v { font-weight: 700; color: var(--ink); font-size: 14px; white-space: nowrap; }
+    .field {
+      margin-bottom: 10px;
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+    .field .box {
+      background: var(--muted);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: var(--ink-muted);
+      font-size: 15px;
+    }
+    .btn {
+      margin-top: 8px;
+      background: var(--brand);
+      color: var(--white);
+      text-align: center;
+      padding: 14px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .chip {
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--muted);
+      border: 1px solid var(--line);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .chip.on {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: var(--white);
+    }
+    .tabs {
+      margin-top: auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+      padding: 10px 6px 18px;
+    }
+    .tab {
+      text-align: center;
+      font-size: 11px;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+    .tab.active { color: var(--brand); }
+    .tab .ico { font-size: 18px; margin-bottom: 2px; }
+    .scroll { flex: 1; overflow: hidden; }
+    .badge {
+      display: inline-block;
+      background: #f3e6c8;
+      color: #7a6320;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .mock-img {
+      width: 390px;
+      border-radius: 36px;
+      border: 3px solid #3d4a43;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <header class="board-header">
+    <h1>گوالا</h1>
+    <div class="latin">Gawala — Mobile MVP Design Artboards</div>
+    <p>
+      Desi dairy brand for Pakistani farm owners &amp; managers. Screens map to REQUIREMENTS.md
+      (milk, feed/toori, stock, pending payments, P&amp;L, per-litre, animals).
+      Open this file in a browser, or drag the JPG mockups into Figma.
+    </p>
+  </header>
+
+  <div class="artboards">
+    <!-- HOME -->
+    <div>
+      <div class="frame-label">01 · Home / ڈیش بورڈ</div>
+      <div class="phone">
+        <div class="notch"><span></span></div>
+        <div class="screen">
+          <div class="scroll">
+            <div class="brand-ur">گوالا</div>
+            <div class="brand-en">GAWALA DAIRY FARM</div>
+            <div class="screen-title">گھر</div>
+            <div class="screen-sub">دودھ، چارہ، منافع — خود حساب لگے</div>
+            <div class="hero">
+              <div class="label">Net operating P/L · خالص منافع/نقصان</div>
+              <div class="value">Rs 42,500</div>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi"><div class="label">Income</div><div class="value">Rs 71,100</div></div>
+              <div class="kpi"><div class="label">Expenses</div><div class="value">Rs 28,600</div></div>
+              <div class="kpi"><div class="label">Cost / L</div><div class="value">Rs 48</div></div>
+              <div class="kpi"><div class="label">Profit / L</div><div class="value" style="color:var(--good)">Rs 72</div></div>
+            </div>
+            <div class="card">
+              <div class="section-label">آج فارم پر · Today</div>
+              <div class="row"><div><div class="t">دودھ / جانور</div><div class="m">Milk per animal</div></div><div class="v">13.1 L</div></div>
+              <div class="row"><div><div class="t">چارہ / جانور</div><div class="m">Feed per animal</div></div><div class="v">11.6 kg</div></div>
+              <div class="row"><div><div class="t">فعال مویشی</div><div class="m">Active animals</div></div><div class="v">5</div></div>
+            </div>
+          </div>
+          <div class="tabs">
+            <div class="tab active"><div class="ico">⌂</div>Home</div>
+            <div class="tab"><div class="ico">💧</div>Milk</div>
+            <div class="tab"><div class="ico">🌿</div>Feed</div>
+            <div class="tab"><div class="ico">₨</div>Money</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MILK -->
+    <div>
+      <div class="frame-label">02 · Milk / دودھ</div>
+      <div class="phone">
+        <div class="notch"><span></span></div>
+        <div class="screen">
+          <div class="scroll">
+            <div class="screen-title">دودھ</div>
+            <div class="screen-sub">روزانہ پیداوار اور فروخت درج کریں</div>
+            <div class="card">
+              <div class="section-label">آج کا اندراج · Log today</div>
+              <div class="field"><label>Litres produced · پیداوار</label><div class="box">68</div></div>
+              <div class="field"><label>Litres sold · فروخت</label><div class="box">64</div></div>
+              <div class="field"><label>Sale amount (Rs)</label><div class="box">7,680</div></div>
+              <div class="btn">محفوظ کریں · Save milk log</div>
+            </div>
+            <div class="card">
+              <div class="section-label">حالیہ اندراجات</div>
+              <div class="row"><div><div class="t">2026-03-11</div><div class="m">Sold 64 L</div></div><div class="v">68 L · Rs 7,680</div></div>
+              <div class="row"><div><div class="t">2026-03-10</div><div class="m">Sold 62 L</div></div><div class="v">66 L · Rs 7,440</div></div>
+              <div class="row"><div><div class="t">2026-03-09</div><div class="m">Sold 60 L</div></div><div class="v">65 L · Rs 7,200</div></div>
+            </div>
+          </div>
+          <div class="tabs">
+            <div class="tab"><div class="ico">⌂</div>Home</div>
+            <div class="tab active"><div class="ico">💧</div>Milk</div>
+            <div class="tab"><div class="ico">🌿</div>Feed</div>
+            <div class="tab"><div class="ico">₨</div>Money</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FEED -->
+    <div>
+      <div class="frame-label">03 · Feed / چارہ و تُوری</div>
+      <div class="phone">
+        <div class="notch"><span></span></div>
+        <div class="screen">
+          <div class="scroll">
+            <div class="screen-title">چارہ</div>
+            <div class="screen-sub">اسٹاک، استعمال، تُوری</div>
+            <div class="card">
+              <div class="section-label">اسٹاک · Stock valuation</div>
+              <div class="row"><div><div class="t">کپاس کی کھلی</div><div class="m">420 kg · Rs 85/kg</div></div><div class="v">Rs 35,700</div></div>
+              <div class="row"><div><div class="t">چوکر</div><div class="m">310 kg · Rs 45/kg</div></div><div class="v">Rs 13,950</div></div>
+              <div class="row"><div><div class="t">تُوری</div><div class="m">900 kg · Rs 18/kg</div></div><div class="v">Rs 16,200</div></div>
+            </div>
+            <div class="card">
+              <div class="section-label">استعمال درج کریں</div>
+              <div class="chips">
+                <div class="chip on">کپاس کھلی</div>
+                <div class="chip">چوکر</div>
+                <div class="chip">تُوری</div>
+              </div>
+              <div class="field"><label>Quantity (kg)</label><div class="box">20</div></div>
+              <div class="btn">Save consumption</div>
+            </div>
+            <div class="card">
+              <div class="section-label">تُوری اس مہینے</div>
+              <div class="row"><div><div class="t">کل موصول</div></div><div class="v">312 kg</div></div>
+              <div class="row"><div><div class="t">اوسط / جانور</div></div><div class="v">62.4 kg</div></div>
+            </div>
+          </div>
+          <div class="tabs">
+            <div class="tab"><div class="ico">⌂</div>Home</div>
+            <div class="tab"><div class="ico">💧</div>Milk</div>
+            <div class="tab active"><div class="ico">🌿</div>Feed</div>
+            <div class="tab"><div class="ico">₨</div>Money</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MONEY -->
+    <div>
+      <div class="frame-label">04 · Money / حساب کتاب</div>
+      <div class="phone">
+        <div class="notch"><span></span></div>
+        <div class="screen">
+          <div class="scroll">
+            <div class="screen-title">حساب</div>
+            <div class="screen-sub">باقی ادائیگیاں، اخراجات، آمدنی</div>
+            <div class="badge">Pending payables</div>
+            <div class="card">
+              <div class="section-label">باقی چارہ ادائیگی</div>
+              <div class="row"><div><div class="t">Wheat bran</div><div class="m">Agro Traders · unpaid</div></div><div class="v" style="color:var(--bad)">Rs 6,750</div></div>
+              <div class="row"><div><div class="t">Cotton cake</div><div class="m">Malik Feeds · partial</div></div><div class="v" style="color:var(--bad)">Rs 7,000</div></div>
+            </div>
+            <div class="card">
+              <div class="section-label">اخراجات شامل کریں</div>
+              <div class="chips">
+                <div class="chip on">مزدوری</div>
+                <div class="chip">بجلی</div>
+                <div class="chip">ویٹ</div>
+                <div class="chip">دیگر</div>
+              </div>
+              <div class="field"><label>Amount (Rs)</label><div class="box">5,000</div></div>
+              <div class="btn">Save expense</div>
+            </div>
+          </div>
+          <div class="tabs">
+            <div class="tab"><div class="ico">⌂</div>Home</div>
+            <div class="tab"><div class="ico">💧</div>Milk</div>
+            <div class="tab"><div class="ico">🌿</div>Feed</div>
+            <div class="tab active"><div class="ico">₨</div>Money</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANIMALS -->
+    <div>
+      <div class="frame-label">05 · Animals / مویشی (FR-01)</div>
+      <div class="phone">
+        <div class="notch"><span></span></div>
+        <div class="screen">
+          <div class="scroll">
+            <div class="screen-title">مویشی</div>
+            <div class="screen-sub">فعال تعداد سے فی جانور اوسط بنتی ہے</div>
+            <div class="hero">
+              <div class="label">Active herd · فعال ریوڑ</div>
+              <div class="value" style="color:var(--brand)">5</div>
+            </div>
+            <div class="card">
+              <div class="section-label">جانوروں کی فہرست</div>
+              <div class="row"><div><div class="t">C-101 گلابی</div><div class="m">Sahiwal · Active</div></div><div class="v">✓</div></div>
+              <div class="row"><div><div class="t">C-102 رانی</div><div class="m">Friesian · Active</div></div><div class="v">✓</div></div>
+              <div class="row"><div><div class="t">C-103 سندری</div><div class="m">Sahiwal · Active</div></div><div class="v">✓</div></div>
+              <div class="row"><div><div class="t">C-104 موتی</div><div class="m">Cross · Active</div></div><div class="v">✓</div></div>
+              <div class="row"><div><div class="t">B-201 شیرو</div><div class="m">Inactive</div></div><div class="v" style="color:var(--ink-muted)">—</div></div>
+            </div>
+            <div class="btn">+ نیا جانور شامل کریں</div>
+          </div>
+          <div class="tabs">
+            <div class="tab active"><div class="ico">⌂</div>Home</div>
+            <div class="tab"><div class="ico">💧</div>Milk</div>
+            <div class="tab"><div class="ico">🌿</div>Feed</div>
+            <div class="tab"><div class="ico">₨</div>Money</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- JPG refs -->
+    <div>
+      <div class="frame-label">Ref · Generated home JPG</div>
+      <img class="mock-img" src="gawala-home.jpg" alt="Gawala home mockup" />
+    </div>
+    <div>
+      <div class="frame-label">Ref · Generated milk JPG</div>
+      <img class="mock-img" src="gawala-milk.jpg" alt="Gawala milk mockup" />
+    </div>
+    <div>
+      <div class="frame-label">Ref · Generated feed JPG</div>
+      <img class="mock-img" src="gawala-feed.jpg" alt="Gawala feed mockup" />
+    </div>
+    <div>
+      <div class="frame-label">Ref · Generated money JPG</div>
+      <img class="mock-img" src="gawala-money.jpg" alt="Gawala money mockup" />
+    </div>
+  </div>
+</body>
+</html>
