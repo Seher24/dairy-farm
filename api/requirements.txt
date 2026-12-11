@@ -1,0 +1,2 @@
+# Vercel installs this for the serverless function
+-r ../requirements.txt
