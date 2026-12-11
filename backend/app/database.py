@@ -18,12 +18,16 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def _normalize_database_url(url: str) -> str:
-    """SQLAlchemy needs postgresql://; Neon often gives postgres://."""
+    """SQLAlchemy needs postgresql+psycopg://; Neon often gives postgres://."""
+    # channel_binding=require can hang some Windows/psycopg setups
+    url = url.replace("channel_binding=require&", "").replace("&channel_binding=require", "")
+    url = url.replace("?channel_binding=require", "")
     if url.startswith("postgres://"):
         return "postgresql+psycopg://" + url[len("postgres://") :]
     if url.startswith("postgresql://") and "+psycopg" not in url:
         return "postgresql+psycopg://" + url[len("postgresql://") :]
     return url
+
 
 
 _raw = (os.getenv("DATABASE_URL") or "").strip()
@@ -38,9 +42,10 @@ _engine_kwargs: dict = {"pool_pre_ping": True}
 if IS_SQLITE:
     _engine_kwargs["connect_args"] = {"check_same_thread": False}
 else:
-    # Neon / serverless Postgres: recycle connections; prefer pooled URL from Neon console
-    _engine_kwargs["pool_size"] = 5
-    _engine_kwargs["max_overflow"] = 5
+    # Neon / serverless Postgres: short connect timeout, small pool
+    _engine_kwargs["pool_size"] = 3
+    _engine_kwargs["max_overflow"] = 2
+    _engine_kwargs["connect_args"] = {"connect_timeout": 15}
 
 engine = create_engine(DATABASE_URL, **_engine_kwargs)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

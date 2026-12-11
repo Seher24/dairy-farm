@@ -1,17 +1,16 @@
-# Deploy API on Render: https://render.com
-# 1. Connect this repo
-# 2. Set env var DATABASE_URL = your Neon pooled connection string
-# 3. Deploy web service "gawala-api"
+# Blueprint: https://dashboard.render.com/blueprints
+# After create, set DATABASE_URL = Neon pooled URI for database "gawala"
 
 services:
   - type: web
     name: gawala-api
-    runtime: docker
+    runtime: python
     plan: free
-    dockerfilePath: ./backend/Dockerfile
-    dockerContext: .
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    rootDir: backend
     healthCheckPath: /health
-
     envVars:
       - key: DATABASE_URL
         sync: false
