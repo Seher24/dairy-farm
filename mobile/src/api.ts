@@ -9,6 +9,7 @@ import type {
   FeedPurchase,
   FinancialSummary,
   Income,
+  LedgerItem,
   MilkLog,
   MonthlyToori,
   TooriLog,
@@ -76,6 +77,15 @@ async function mutate<T>(
   }
 }
 
+function qs(params: Record<string, string | undefined | null>) {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v != null && v !== "") q.set(k, v);
+  }
+  const s = q.toString();
+  return s ? `?${s}` : "";
+}
+
 export async function flushOfflineQueue(): Promise<number> {
   const queue = await readQueue();
   if (!queue.length) return 0;
@@ -105,6 +115,9 @@ export const api = {
     request<Animal>(`/animals/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
   milk: () => request<MilkLog[]>("/milk"),
   createMilk: (body: Omit<MilkLog, "id">) => mutate<MilkLog>("/milk", "POST", body),
+  updateMilk: (id: number, body: Partial<Omit<MilkLog, "id">>) =>
+    request<MilkLog>(`/milk/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+  deleteMilk: (id: number) => request<{ ok: boolean }>(`/milk/${id}`, { method: "DELETE" }),
   feedItems: () => request<FeedItem[]>("/feed/items"),
   purchases: () => request<FeedPurchase[]>("/feed/purchases"),
   createPurchase: (body: {
@@ -128,27 +141,71 @@ export const api = {
   tooriMonthly: () => request<MonthlyToori>("/toori/monthly"),
   createToori: (body: { log_date: string; quantity_kg: number; notes?: string }) =>
     mutate<TooriLog>("/toori", "POST", body),
-  income: () => request<Income[]>("/income"),
-  expenses: () => request<Expense[]>("/expenses"),
+  income: (opts?: { from_date?: string; to_date?: string; category?: string }) =>
+    request<Income[]>(`/income${qs(opts ?? {})}`),
+  expenses: (opts?: { from_date?: string; to_date?: string; category?: string }) =>
+    request<Expense[]>(`/expenses${qs(opts ?? {})}`),
   createExpense: (body: {
     entry_date: string;
     category: string;
     amount: number;
     description?: string;
+    payment_method?: string;
+    notes?: string;
   }) => mutate<Expense>("/expenses", "POST", body),
+  updateExpense: (
+    id: number,
+    body: Partial<{
+      entry_date: string;
+      category: string;
+      amount: number;
+      description: string;
+      payment_method: string;
+      notes: string;
+    }>
+  ) => request<Expense>(`/expenses/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+  deleteExpense: (id: number) => request<{ ok: boolean }>(`/expenses/${id}`, { method: "DELETE" }),
   createIncome: (body: {
     entry_date: string;
     category: string;
     amount: number;
     description?: string;
+    litres?: number;
+    price_per_litre?: number;
+    buyer?: string;
+    payment_status?: "received" | "pending";
+    payment_method?: string;
+    notes?: string;
   }) => mutate<Income>("/income", "POST", body),
+  updateIncome: (
+    id: number,
+    body: Partial<{
+      entry_date: string;
+      category: string;
+      amount: number;
+      description: string;
+      litres: number;
+      price_per_litre: number;
+      buyer: string;
+      payment_status: "received" | "pending";
+      payment_method: string;
+      notes: string;
+    }>
+  ) => request<Income>(`/income/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+  deleteIncome: (id: number) => request<{ ok: boolean }>(`/income/${id}`, { method: "DELETE" }),
+  ledger: (opts?: {
+    from_date?: string;
+    to_date?: string;
+    category?: string;
+    txn_type?: string;
+  }) => request<LedgerItem[]>(`/ledger${qs(opts ?? {})}`),
   daily: () => request<DailyMetrics>("/reports/daily"),
   summary: (fromDate?: string, toDate?: string) => {
     const q = new URLSearchParams();
     if (fromDate) q.set("from_date", fromDate);
     if (toDate) q.set("to_date", toDate);
-    const qs = q.toString();
-    return request<FinancialSummary>(`/reports/summary${qs ? `?${qs}` : ""}`);
+    const s = q.toString();
+    return request<FinancialSummary>(`/reports/summary${s ? `?${s}` : ""}`);
   },
 };
 
@@ -165,10 +222,12 @@ export function todayIso() {
   return new Date().toISOString().slice(0, 10);
 }
 
-export function periodRange(period: "week" | "month" | "year"): { from: string; to: string } {
+export function periodRange(period: "day" | "week" | "month" | "year"): { from: string; to: string } {
   const to = new Date();
   const from = new Date(to);
-  if (period === "week") from.setDate(to.getDate() - 6);
+  if (period === "day") {
+    /* same day */
+  } else if (period === "week") from.setDate(to.getDate() - 6);
   else if (period === "month") from.setDate(1);
   else from.setMonth(0, 1);
   const iso = (d: Date) => d.toISOString().slice(0, 10);

@@ -2,8 +2,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .database import Base, SessionLocal, engine
+from .migrate import ensure_schema
 from .routers.api import router
 from .seed import seed_if_empty
+
 
 app = FastAPI(
     title="Dairy Farm Management API",
@@ -41,9 +43,11 @@ def health() -> dict[str, str]:
 @app.on_event("startup")
 def on_startup() -> None:
     Base.metadata.create_all(bind=engine)
+    ensure_schema()
     db = SessionLocal()
     try:
         seed_if_empty(db)
     finally:
         db.close()
+
 

@@ -6,11 +6,14 @@ from sqlalchemy.orm import Session
 
 from .. import models
 from ..schemas import (
+    CategoryTotal,
     DailyMetrics,
     FinancialSummary,
     MonthlyToori,
     ProfitTrendPoint,
+    RecentTxn,
 )
+
 
 
 def active_animal_count(db: Session) -> int:
@@ -142,21 +145,34 @@ def financial_summary(db: Session, from_date: date, to_date: date) -> FinancialS
         )
         or 0.0
     )
+    # Exclude milk_sales income rows to avoid double-counting milk_logs.sale_amount
     other_income = float(
         db.scalar(
             select(func.coalesce(func.sum(models.IncomeEntry.amount), 0.0)).where(
                 models.IncomeEntry.entry_date >= from_date,
                 models.IncomeEntry.entry_date <= to_date,
+                models.IncomeEntry.category != "milk_sales",
             )
         )
         or 0.0
     )
 
     feed_cost = feed_consumption_cost(db, from_date, to_date)
+    cash_expenses = float(
+        db.scalar(
+            select(func.coalesce(func.sum(models.ExpenseEntry.amount), 0.0)).where(
+                models.ExpenseEntry.entry_date >= from_date,
+                models.ExpenseEntry.entry_date <= to_date,
+            )
+        )
+        or 0.0
+    )
     labour = _sum_expense(db, from_date, to_date, ["labour"])
-    utilities = _sum_expense(db, from_date, to_date, ["electricity", "utilities"])
-    vet_other = _sum_expense(db, from_date, to_date, ["veterinary", "other"])
-    total_opex = feed_cost + labour + utilities + vet_other
+    utilities = _sum_expense(db, from_date, to_date, ["electricity", "utilities", "water"])
+    vet_other = _sum_expense(
+        db, from_date, to_date, ["veterinary", "other", "transport", "maintenance", "feed", "fodder"]
+    )
+    total_opex = feed_cost + cash_expenses
     total_income = milk_sales + other_income
     gross_profit = milk_sales - feed_cost
     net_profit = total_income - total_opex
@@ -166,6 +182,104 @@ def financial_summary(db: Session, from_date: date, to_date: date) -> FinancialS
     profit_per_litre = (net_profit / litres_for_unit) if litres_for_unit else 0.0
 
     feed_kg = feed_consumed_kg(db, from_date, to_date)
+
+    # Expense breakdown by category (cash expenses + feed consumption as synthetic line)
+    breakdown_rows = db.execute(
+        select(models.ExpenseEntry.category, func.coalesce(func.sum(models.ExpenseEntry.amount), 0.0))
+        .where(
+            models.ExpenseEntry.entry_date >= from_date,
+            models.ExpenseEntry.entry_date <= to_date,
+        )
+        .group_by(models.ExpenseEntry.category)
+    ).all()
+    expense_breakdown = [CategoryTotal(category=str(c), amount=float(a)) for c, a in breakdown_rows]
+    if feed_cost > 0:
+        expense_breakdown.append(CategoryTotal(category="feed_consumption", amount=feed_cost))
+    expense_breakdown.sort(key=lambda x: x.amount, reverse=True)
+
+    pending_milk = float(
+        db.scalar(
+            select(func.coalesce(func.sum(models.MilkLog.sale_amount), 0.0)).where(
+                models.MilkLog.payment_status == "pending"
+            )
+        )
+        or 0.0
+    )
+    pending_income = float(
+        db.scalar(
+            select(func.coalesce(func.sum(models.IncomeEntry.amount), 0.0)).where(
+                models.IncomeEntry.payment_status == "pending"
+            )
+        )
+        or 0.0
+    )
+    pending_feed = pending_feed_payments(db)
+
+    recent: list[RecentTxn] = []
+    for row in db.scalars(
+        select(models.ExpenseEntry)
+        .where(
+            models.ExpenseEntry.entry_date >= from_date,
+            models.ExpenseEntry.entry_date <= to_date,
+        )
+        .order_by(models.ExpenseEntry.entry_date.desc())
+        .limit(8)
+    ).all():
+        recent.append(
+            RecentTxn(
+                id=row.id,
+                source="expense",
+                entry_date=row.entry_date,
+                txn_type="expense",
+                category=row.category,
+                amount=float(row.amount),
+                description=row.description,
+            )
+        )
+    for row in db.scalars(
+        select(models.IncomeEntry)
+        .where(
+            models.IncomeEntry.entry_date >= from_date,
+            models.IncomeEntry.entry_date <= to_date,
+            models.IncomeEntry.category != "milk_sales",
+        )
+        .order_by(models.IncomeEntry.entry_date.desc())
+        .limit(8)
+    ).all():
+        recent.append(
+            RecentTxn(
+                id=row.id,
+                source="income",
+                entry_date=row.entry_date,
+                txn_type="income",
+                category=row.category,
+                amount=float(row.amount),
+                description=row.description,
+            )
+        )
+    for row in db.scalars(
+        select(models.MilkLog)
+        .where(
+            models.MilkLog.log_date >= from_date,
+            models.MilkLog.log_date <= to_date,
+            models.MilkLog.sale_amount > 0,
+        )
+        .order_by(models.MilkLog.log_date.desc())
+        .limit(8)
+    ).all():
+        recent.append(
+            RecentTxn(
+                id=row.id,
+                source="milk",
+                entry_date=row.log_date,
+                txn_type="income",
+                category="milk_sales",
+                amount=float(row.sale_amount),
+                description=row.buyer or row.notes,
+            )
+        )
+    recent.sort(key=lambda t: t.entry_date, reverse=True)
+    recent = recent[:12]
 
     trends: list[ProfitTrendPoint] = []
     cursor = from_date.replace(day=1)
@@ -187,18 +301,23 @@ def financial_summary(db: Session, from_date: date, to_date: date) -> FinancialS
                 select(func.coalesce(func.sum(models.IncomeEntry.amount), 0.0)).where(
                     models.IncomeEntry.entry_date >= window_start,
                     models.IncomeEntry.entry_date <= window_end,
+                    models.IncomeEntry.category != "milk_sales",
                 )
             )
             or 0.0
         )
         m_income = m_milk_sales + m_other
         m_feed = feed_consumption_cost(db, window_start, window_end)
-        m_exp = (
-            m_feed
-            + _sum_expense(db, window_start, window_end, ["labour"])
-            + _sum_expense(db, window_start, window_end, ["electricity", "utilities"])
-            + _sum_expense(db, window_start, window_end, ["veterinary", "other"])
+        m_cash = float(
+            db.scalar(
+                select(func.coalesce(func.sum(models.ExpenseEntry.amount), 0.0)).where(
+                    models.ExpenseEntry.entry_date >= window_start,
+                    models.ExpenseEntry.entry_date <= window_end,
+                )
+            )
+            or 0.0
         )
+        m_exp = m_feed + m_cash
         trends.append(
             ProfitTrendPoint(
                 period=f"{cursor.year}-{cursor.month:02d}",
@@ -232,7 +351,13 @@ def financial_summary(db: Session, from_date: date, to_date: date) -> FinancialS
         profit_per_litre=profit_per_litre,
         avg_milk_per_animal_per_day=(milk_produced / days / animals) if animals else 0.0,
         feed_per_animal_per_day=(feed_kg / days / animals) if animals else 0.0,
-        pending_feed_payments=pending_feed_payments(db),
+        pending_feed_payments=pending_feed,
+        pending_milk_payments=pending_milk,
+        pending_income_payments=pending_income,
+        pending_payments_total=pending_feed + pending_milk + pending_income,
         stock_valuation=stock_valuation(db),
+        expense_breakdown=expense_breakdown,
+        recent_transactions=recent,
         trends=trends,
     )
+

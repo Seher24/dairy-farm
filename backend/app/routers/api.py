@@ -53,11 +53,39 @@ def list_milk(limit: int = 60, db: Session = Depends(get_db)):
 
 @router.post("/milk", response_model=schemas.MilkLogOut)
 def create_milk(payload: schemas.MilkLogCreate, db: Session = Depends(get_db)):
-    row = models.MilkLog(**payload.model_dump())
+    data = payload.model_dump()
+    if data.get("litres_sold") and not data.get("price_per_litre") and data.get("sale_amount"):
+        data["price_per_litre"] = float(data["sale_amount"]) / float(data["litres_sold"])
+    row = models.MilkLog(**data)
     db.add(row)
     db.commit()
     db.refresh(row)
     return row
+
+
+@router.patch("/milk/{milk_id}", response_model=schemas.MilkLogOut)
+def update_milk(milk_id: int, payload: schemas.MilkLogUpdate, db: Session = Depends(get_db)):
+    row = db.get(models.MilkLog, milk_id)
+    if not row:
+        raise HTTPException(404, "Milk log not found")
+    for key, value in payload.model_dump(exclude_unset=True).items():
+        setattr(row, key, value)
+    if row.litres_sold and row.sale_amount and not row.price_per_litre:
+        row.price_per_litre = float(row.sale_amount) / float(row.litres_sold)
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+@router.delete("/milk/{milk_id}")
+def delete_milk(milk_id: int, db: Session = Depends(get_db)):
+    row = db.get(models.MilkLog, milk_id)
+    if not row:
+        raise HTTPException(404, "Milk log not found")
+    db.delete(row)
+    db.commit()
+    return {"ok": True}
+
 
 
 # --- Feed items / stock ---
@@ -233,26 +261,73 @@ def toori_monthly(
 
 # --- Income / expenses ---
 @router.get("/income", response_model=list[schemas.IncomeOut])
-def list_income(db: Session = Depends(get_db)):
-    return db.scalars(
-        select(models.IncomeEntry).order_by(models.IncomeEntry.entry_date.desc())
-    ).all()
+def list_income(
+    from_date: date | None = None,
+    to_date: date | None = None,
+    category: str | None = None,
+    db: Session = Depends(get_db),
+):
+    stmt = select(models.IncomeEntry)
+    if from_date:
+        stmt = stmt.where(models.IncomeEntry.entry_date >= from_date)
+    if to_date:
+        stmt = stmt.where(models.IncomeEntry.entry_date <= to_date)
+    if category:
+        stmt = stmt.where(models.IncomeEntry.category == category)
+    return db.scalars(stmt.order_by(models.IncomeEntry.entry_date.desc())).all()
 
 
 @router.post("/income", response_model=schemas.IncomeOut)
 def create_income(payload: schemas.IncomeCreate, db: Session = Depends(get_db)):
-    row = models.IncomeEntry(**payload.model_dump())
+    data = payload.model_dump()
+    if data.get("litres") and data.get("price_per_litre") and not data.get("amount"):
+        data["amount"] = float(data["litres"]) * float(data["price_per_litre"])
+    elif data.get("litres") and data.get("amount") and not data.get("price_per_litre"):
+        data["price_per_litre"] = float(data["amount"]) / float(data["litres"])
+    row = models.IncomeEntry(**data)
     db.add(row)
     db.commit()
     db.refresh(row)
     return row
 
 
+@router.patch("/income/{income_id}", response_model=schemas.IncomeOut)
+def update_income(income_id: int, payload: schemas.IncomeUpdate, db: Session = Depends(get_db)):
+    row = db.get(models.IncomeEntry, income_id)
+    if not row:
+        raise HTTPException(404, "Income not found")
+    for key, value in payload.model_dump(exclude_unset=True).items():
+        setattr(row, key, value)
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+@router.delete("/income/{income_id}")
+def delete_income(income_id: int, db: Session = Depends(get_db)):
+    row = db.get(models.IncomeEntry, income_id)
+    if not row:
+        raise HTTPException(404, "Income not found")
+    db.delete(row)
+    db.commit()
+    return {"ok": True}
+
+
 @router.get("/expenses", response_model=list[schemas.ExpenseOut])
-def list_expenses(db: Session = Depends(get_db)):
-    return db.scalars(
-        select(models.ExpenseEntry).order_by(models.ExpenseEntry.entry_date.desc())
-    ).all()
+def list_expenses(
+    from_date: date | None = None,
+    to_date: date | None = None,
+    category: str | None = None,
+    db: Session = Depends(get_db),
+):
+    stmt = select(models.ExpenseEntry)
+    if from_date:
+        stmt = stmt.where(models.ExpenseEntry.entry_date >= from_date)
+    if to_date:
+        stmt = stmt.where(models.ExpenseEntry.entry_date <= to_date)
+    if category:
+        stmt = stmt.where(models.ExpenseEntry.category == category)
+    return db.scalars(stmt.order_by(models.ExpenseEntry.entry_date.desc())).all()
 
 
 @router.post("/expenses", response_model=schemas.ExpenseOut)
@@ -262,6 +337,119 @@ def create_expense(payload: schemas.ExpenseCreate, db: Session = Depends(get_db)
     db.commit()
     db.refresh(row)
     return row
+
+
+@router.patch("/expenses/{expense_id}", response_model=schemas.ExpenseOut)
+def update_expense(expense_id: int, payload: schemas.ExpenseUpdate, db: Session = Depends(get_db)):
+    row = db.get(models.ExpenseEntry, expense_id)
+    if not row:
+        raise HTTPException(404, "Expense not found")
+    for key, value in payload.model_dump(exclude_unset=True).items():
+        setattr(row, key, value)
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+@router.delete("/expenses/{expense_id}")
+def delete_expense(expense_id: int, db: Session = Depends(get_db)):
+    row = db.get(models.ExpenseEntry, expense_id)
+    if not row:
+        raise HTTPException(404, "Expense not found")
+    db.delete(row)
+    db.commit()
+    return {"ok": True}
+
+
+@router.get("/ledger", response_model=list[schemas.LedgerItem])
+def list_ledger(
+    from_date: date | None = None,
+    to_date: date | None = None,
+    category: str | None = None,
+    txn_type: str | None = None,
+    db: Session = Depends(get_db),
+):
+    items: list[schemas.LedgerItem] = []
+
+    if txn_type in (None, "expense"):
+        stmt = select(models.ExpenseEntry)
+        if from_date:
+            stmt = stmt.where(models.ExpenseEntry.entry_date >= from_date)
+        if to_date:
+            stmt = stmt.where(models.ExpenseEntry.entry_date <= to_date)
+        if category:
+            stmt = stmt.where(models.ExpenseEntry.category == category)
+        for row in db.scalars(stmt).all():
+            items.append(
+                schemas.LedgerItem(
+                    id=row.id,
+                    source="expense",
+                    entry_date=row.entry_date,
+                    txn_type="expense",
+                    category=row.category,
+                    amount=float(row.amount),
+                    description=row.description,
+                    payment_method=row.payment_method,
+                    notes=row.notes,
+                )
+            )
+
+    if txn_type in (None, "income"):
+        stmt = select(models.IncomeEntry)
+        if from_date:
+            stmt = stmt.where(models.IncomeEntry.entry_date >= from_date)
+        if to_date:
+            stmt = stmt.where(models.IncomeEntry.entry_date <= to_date)
+        if category:
+            stmt = stmt.where(models.IncomeEntry.category == category)
+        for row in db.scalars(stmt).all():
+            items.append(
+                schemas.LedgerItem(
+                    id=row.id,
+                    source="income",
+                    entry_date=row.entry_date,
+                    txn_type="income",
+                    category=row.category,
+                    amount=float(row.amount),
+                    description=row.description,
+                    payment_method=row.payment_method,
+                    payment_status=row.payment_status,
+                    buyer=row.buyer,
+                    litres=row.litres,
+                    price_per_litre=row.price_per_litre,
+                    notes=row.notes,
+                )
+            )
+
+        # Milk sales as income lines (skip if filtering a non-milk category)
+        if category in (None, "milk_sales"):
+            mstmt = select(models.MilkLog).where(models.MilkLog.sale_amount > 0)
+            if from_date:
+                mstmt = mstmt.where(models.MilkLog.log_date >= from_date)
+            if to_date:
+                mstmt = mstmt.where(models.MilkLog.log_date <= to_date)
+            for row in db.scalars(mstmt).all():
+                items.append(
+                    schemas.LedgerItem(
+                        id=row.id,
+                        source="milk",
+                        entry_date=row.log_date,
+                        txn_type="income",
+                        category="milk_sales",
+                        amount=float(row.sale_amount),
+                        description=row.notes,
+                        payment_method=row.payment_method,
+                        payment_status=row.payment_status,
+                        buyer=row.buyer,
+                        litres=float(row.litres_sold) if row.litres_sold else None,
+                        price_per_litre=row.price_per_litre,
+                        notes=row.notes,
+                    )
+                )
+
+    items.sort(key=lambda i: i.entry_date, reverse=True)
+    return items
+
 
 
 # --- Reports ---

@@ -29,12 +29,11 @@ import { useFarmQuery } from "../hooks/useFarmQuery";
 import { useI18n } from "../i18n/LanguageContext";
 import { colors, fonts, spacing } from "../theme";
 
-
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
-type Period = "week" | "month" | "year";
+type Period = "day" | "week" | "month" | "year";
 
 type HomeData = {
   summary: FinancialSummary;
@@ -82,7 +81,17 @@ export function HomeScreen() {
 
   const { summary, daily, toori } = data;
   const periodLabel =
-    period === "week" ? t("periodWeek") : period === "year" ? t("periodYear") : t("periodMonth");
+    period === "day"
+      ? t("periodDay")
+      : period === "week"
+        ? t("periodWeek")
+        : period === "year"
+          ? t("periodYear")
+          : t("periodMonth");
+
+  const pendingTotal = summary.pending_payments_total ?? summary.pending_feed_payments ?? 0;
+  const breakdown = summary.expense_breakdown ?? [];
+  const recent = summary.recent_transactions ?? [];
 
   return (
     <Screen>
@@ -95,6 +104,7 @@ export function HomeScreen() {
         <View style={styles.stack}>
           <ChipSelect
             options={[
+              { id: "day", label: t("periodDay") },
               { id: "week", label: t("periodWeek") },
               { id: "month", label: t("periodMonth") },
               { id: "year", label: t("periodYear") },
@@ -124,16 +134,16 @@ export function HomeScreen() {
                 icon: "arrow-down-circle-outline",
               },
               {
-                key: "cost",
-                label: t("costPerLitre"),
-                value: money(summary.cost_per_litre),
+                key: "milkSold",
+                label: t("milkSoldQty"),
+                value: qty(summary.milk_sold, "L"),
                 icon: "beaker-outline",
               },
               {
-                key: "profit",
-                label: t("profitPerLitre"),
-                value: money(summary.profit_per_litre),
-                icon: "leaf-outline",
+                key: "pending",
+                label: t("pendingPayments"),
+                value: money(pendingTotal),
+                icon: "time-outline",
               },
             ]}
           />
@@ -155,6 +165,32 @@ export function HomeScreen() {
 
           <TrendChart title={t("plTrend")} points={summary.trends} />
 
+          {breakdown.length > 0 ? (
+            <Section title={t("expenseBreakdown")}>
+              {breakdown.slice(0, 8).map((row, i, arr) => (
+                <ListRow
+                  key={row.category}
+                  title={row.category}
+                  value={money(row.amount)}
+                  last={i === arr.length - 1}
+                />
+              ))}
+            </Section>
+          ) : null}
+
+          {recent.length > 0 ? (
+            <Section title={t("recentTxns")}>
+              {recent.slice(0, 8).map((txn, i, arr) => (
+                <ListRow
+                  key={`${txn.source}-${txn.id}-${i}`}
+                  title={`${txn.txn_type === "income" ? "+" : "−"} ${txn.category}`}
+                  meta={`${txn.entry_date}${txn.description ? ` · ${txn.description}` : ""}`}
+                  value={money(txn.amount)}
+                  last={i === arr.length - 1}
+                />
+              ))}
+            </Section>
+          ) : null}
 
           <Pressable
             onPress={() => {

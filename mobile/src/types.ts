@@ -12,6 +12,10 @@ export type MilkLog = {
   litres_produced: number;
   litres_sold: number;
   sale_amount: number;
+  price_per_litre?: number | null;
+  buyer?: string | null;
+  payment_status?: "received" | "pending";
+  payment_method?: string | null;
   notes?: string | null;
 };
 
@@ -66,11 +70,50 @@ export type Expense = {
   category: string;
   amount: number;
   description?: string | null;
+  payment_method?: string | null;
+  notes?: string | null;
 };
 
 export type Income = {
   id: number;
   entry_date: string;
+  category: string;
+  amount: number;
+  description?: string | null;
+  litres?: number | null;
+  price_per_litre?: number | null;
+  buyer?: string | null;
+  payment_status?: "received" | "pending";
+  payment_method?: string | null;
+  notes?: string | null;
+};
+
+export type LedgerItem = {
+  id: number;
+  source: "income" | "expense" | "milk";
+  entry_date: string;
+  txn_type: "income" | "expense";
+  category: string;
+  amount: number;
+  description?: string | null;
+  payment_method?: string | null;
+  payment_status?: string | null;
+  buyer?: string | null;
+  litres?: number | null;
+  price_per_litre?: number | null;
+  notes?: string | null;
+};
+
+export type CategoryTotal = {
+  category: string;
+  amount: number;
+};
+
+export type RecentTxn = {
+  id: number;
+  source: string;
+  entry_date: string;
+  txn_type: string;
   category: string;
   amount: number;
   description?: string | null;
@@ -104,7 +147,12 @@ export type FinancialSummary = {
   avg_milk_per_animal_per_day: number;
   feed_per_animal_per_day: number;
   pending_feed_payments: number;
+  pending_milk_payments: number;
+  pending_income_payments: number;
+  pending_payments_total: number;
   stock_valuation: number;
+  expense_breakdown: CategoryTotal[];
+  recent_transactions: RecentTxn[];
   trends: ProfitTrendPoint[];
 };
 

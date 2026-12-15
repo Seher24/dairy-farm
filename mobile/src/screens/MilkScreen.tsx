@@ -1,11 +1,12 @@
-import { useCallback, useState } from "react";
-import { Alert, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { useCallback, useMemo, useState } from "react";
+import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { api, money, qty, todayIso } from "../api";
 import type { MilkLog } from "../types";
 import {
   BrandHeader,
   Button,
+  ChipSelect,
   ErrorState,
   ListRow,
   LoadingState,
@@ -15,7 +16,7 @@ import {
 } from "../components";
 import { useFarmQuery } from "../hooks/useFarmQuery";
 import { useI18n } from "../i18n/LanguageContext";
-import { colors, spacing } from "../theme";
+import { colors, spacing, typography } from "../theme";
 
 export function MilkScreen() {
   const { t } = useI18n();
@@ -25,13 +26,25 @@ export function MilkScreen() {
 
   const [produced, setProduced] = useState("");
   const [sold, setSold] = useState("");
+  const [price, setPrice] = useState("");
   const [amount, setAmount] = useState("");
+  const [buyer, setBuyer] = useState("");
+  const [paymentStatus, setPaymentStatus] = useState<"received" | "pending">("received");
   const [saving, setSaving] = useState(false);
+
+  const computed = useMemo(() => {
+    const L = Number(sold || produced);
+    const p = Number(price);
+    if (L > 0 && p > 0) return Math.round(L * p);
+    return null;
+  }, [sold, produced, price]);
 
   async function save() {
     const litres_produced = Number(produced);
     const litres_sold = Number(sold || produced);
-    const sale_amount = Number(amount);
+    const price_per_litre = Number(price) || undefined;
+    let sale_amount = Number(amount);
+    if (litres_sold > 0 && price_per_litre) sale_amount = litres_sold * price_per_litre;
     if (!litres_produced || !sale_amount) {
       Alert.alert(t("milkTitle"), `${t("litresProduced")} + ${t("saleAmount")}`);
       return;
@@ -43,11 +56,17 @@ export function MilkScreen() {
         litres_produced,
         litres_sold,
         sale_amount,
+        price_per_litre: price_per_litre ?? sale_amount / litres_sold,
+        buyer: buyer || null,
+        payment_status: paymentStatus,
         notes: null,
       });
       setProduced("");
       setSold("");
+      setPrice("");
       setAmount("");
+      setBuyer("");
+      setPaymentStatus("received");
       if (res.queued) Alert.alert(t("milkTitle"), t("offlineQueued"));
       await refresh();
     } catch (e) {
@@ -100,11 +119,28 @@ export function MilkScreen() {
               placeholder="64"
             />
             <TextField
+              label={t("pricePerLitre")}
+              value={price}
+              onChangeText={setPrice}
+              keyboardType="decimal-pad"
+              placeholder="120"
+            />
+            <TextField
               label={t("saleAmount")}
-              value={amount}
+              value={computed != null ? String(computed) : amount}
               onChangeText={setAmount}
               keyboardType="decimal-pad"
               placeholder="7680"
+            />
+            <TextField label={t("buyer")} value={buyer} onChangeText={setBuyer} placeholder="Buyer name" />
+            <Text style={[typography.label, styles.chipLabel]}>{t("paymentStatus")}</Text>
+            <ChipSelect
+              options={[
+                { id: "received", label: t("payReceived") },
+                { id: "pending", label: t("payPending") },
+              ]}
+              value={paymentStatus}
+              onChange={(id) => setPaymentStatus(id as "received" | "pending")}
             />
             <Button label={saving ? t("saving") : t("saveMilk")} onPress={save} disabled={saving} />
           </Section>
@@ -117,7 +153,9 @@ export function MilkScreen() {
                 <ListRow
                   key={r.id}
                   title={r.log_date}
-                  meta={`${t("sold")} ${qty(r.litres_sold, "L")}`}
+                  meta={`${t("sold")} ${qty(r.litres_sold, "L")}${r.buyer ? ` · ${r.buyer}` : ""}${
+                    r.payment_status === "pending" ? ` · ${t("payPending")}` : ""
+                  }`}
                   value={`${qty(r.litres_produced, "L")} · ${money(r.sale_amount)}`}
                   last={i === rows.length - 1}
                 />
@@ -136,5 +174,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.screen,
     gap: spacing.stack,
   },
+  chipLabel: { marginBottom: 4, marginTop: spacing.sm },
 });
 

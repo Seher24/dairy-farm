@@ -24,11 +24,30 @@ class AnimalOut(AnimalCreate):
     model_config = {"from_attributes": True}
 
 
+PaymentStatus = Literal["received", "pending"]
+
+
 class MilkLogCreate(BaseModel):
     log_date: date
     litres_produced: float = Field(ge=0)
     litres_sold: float = Field(ge=0, default=0)
     sale_amount: float = Field(ge=0, default=0)
+    price_per_litre: float | None = Field(default=None, ge=0)
+    buyer: str | None = None
+    payment_status: PaymentStatus = "received"
+    payment_method: str | None = None
+    notes: str | None = None
+
+
+class MilkLogUpdate(BaseModel):
+    log_date: date | None = None
+    litres_produced: float | None = Field(default=None, ge=0)
+    litres_sold: float | None = Field(default=None, ge=0)
+    sale_amount: float | None = Field(default=None, ge=0)
+    price_per_litre: float | None = Field(default=None, ge=0)
+    buyer: str | None = None
+    payment_status: PaymentStatus | None = None
+    payment_method: str | None = None
     notes: str | None = None
 
 
@@ -36,6 +55,7 @@ class MilkLogOut(MilkLogCreate):
     id: int
 
     model_config = {"from_attributes": True}
+
 
 
 class FeedItemCreate(BaseModel):
@@ -110,6 +130,26 @@ class IncomeCreate(BaseModel):
     category: str = "other"
     amount: float = Field(gt=0)
     description: str | None = None
+    litres: float | None = Field(default=None, ge=0)
+    price_per_litre: float | None = Field(default=None, ge=0)
+    buyer: str | None = None
+    payment_status: PaymentStatus = "received"
+    payment_method: str | None = None
+    notes: str | None = None
+    milk_log_id: int | None = None
+
+
+class IncomeUpdate(BaseModel):
+    entry_date: date | None = None
+    category: str | None = None
+    amount: float | None = Field(default=None, gt=0)
+    description: str | None = None
+    litres: float | None = Field(default=None, ge=0)
+    price_per_litre: float | None = Field(default=None, ge=0)
+    buyer: str | None = None
+    payment_status: PaymentStatus | None = None
+    payment_method: str | None = None
+    notes: str | None = None
 
 
 class IncomeOut(IncomeCreate):
@@ -119,25 +159,73 @@ class IncomeOut(IncomeCreate):
 
 
 ExpenseCategory = Literal[
-    "labour",
-    "electricity",
-    "utilities",
+    "feed",
+    "fodder",
     "veterinary",
+    "labour",
+    "transport",
+    "electricity",
+    "water",
+    "maintenance",
+    "utilities",
     "other",
 ]
 
 
 class ExpenseCreate(BaseModel):
     entry_date: date
-    category: ExpenseCategory
+    category: str
     amount: float = Field(gt=0)
     description: str | None = None
+    payment_method: str | None = None
+    notes: str | None = None
+
+
+class ExpenseUpdate(BaseModel):
+    entry_date: date | None = None
+    category: str | None = None
+    amount: float | None = Field(default=None, gt=0)
+    description: str | None = None
+    payment_method: str | None = None
+    notes: str | None = None
 
 
 class ExpenseOut(ExpenseCreate):
     id: int
 
     model_config = {"from_attributes": True}
+
+
+class LedgerItem(BaseModel):
+    id: int
+    source: Literal["income", "expense", "milk"]
+    entry_date: date
+    txn_type: Literal["income", "expense"]
+    category: str
+    amount: float
+    description: str | None = None
+    payment_method: str | None = None
+    payment_status: str | None = None
+    buyer: str | None = None
+    litres: float | None = None
+    price_per_litre: float | None = None
+    notes: str | None = None
+
+
+class CategoryTotal(BaseModel):
+    category: str
+    amount: float
+
+
+class RecentTxn(BaseModel):
+    id: int
+    source: str
+    entry_date: date
+    txn_type: str
+    category: str
+    amount: float
+    description: str | None = None
+
 
 
 class DailyMetrics(BaseModel):
@@ -186,5 +274,11 @@ class FinancialSummary(BaseModel):
     avg_milk_per_animal_per_day: float
     feed_per_animal_per_day: float
     pending_feed_payments: float
+    pending_milk_payments: float
+    pending_income_payments: float
+    pending_payments_total: float
     stock_valuation: float
+    expense_breakdown: list[CategoryTotal]
+    recent_transactions: list[RecentTxn]
     trends: list[ProfitTrendPoint]
+
